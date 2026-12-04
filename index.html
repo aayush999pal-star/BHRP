@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BHRP Staff Interview Console — Live Portal</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --border: #263248;
+      --text: #eef2ff;
+      --muted: #9aa7c2;
+      --accent: #4f8cff;
+      --accent-2: #7c5cff;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(79,140,255,0.12), transparent 40%), var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 18px; margin-bottom: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+    button.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(79,140,255,0.14); border: 1px solid rgba(79,140,255,0.35); color: #93c5fd;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 860px) { .grid-2 { grid-template-columns: 1.15fr 0.85fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; display: flex; align-items: center; justify-content: space-between; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px; font-size: 0.9rem; font-family: inherit;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .checks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    .chk {
+      display: inline-flex; align-items: center; gap: 7px; background: var(--panel-2);
+      border: 1px solid var(--border); padding: 7px 11px; border-radius: 10px; font-size: 0.85rem; cursor: pointer;
+    }
+    .chk input { width: auto; margin: 0; }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+    }
+    .stat .k { font-size: 0.75rem; color: var(--muted); }
+    .stat .v { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
+    .q-list { display: flex; flex-direction: column; gap: 8px; }
+    .q-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .q-text { flex: 1 1 320px; font-size: 0.9rem; }
+    .q-tag { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 2px; }
+    .score-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sbtn { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .sbtn.active-na { background: rgba(148,163,184,0.22); border-color: #94a3b8; color: #f8fafc; }
+    .sbtn.active-ok { background: rgba(34,197,94,0.22); border-color: var(--ok); color: #86efac; }
+    .sbtn.active-bad { background: rgba(239,68,68,0.22); border-color: var(--bad); color: #fca5a5; }
+    .submit-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 999;
+      background: #172554; border: 1px solid #60a5fa; color: #eff6ff;
+      padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .owner-box { margin-top: 16px; }
+    .records-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
+    .records-table th, .records-table td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    .records-table th { background: var(--panel-2); }
+    .hidden { display: none !important; }
+    .note-muted { font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>BHRP Staff Interview Console</h1>
+        <p id="portalSub">Live Web Portal • Role-Based Scoring • Owner-Locked Vault (No Delete Controls)</p>
+      </div>
+      <div class="actions">
+        <span class="badge" id="vaultBadge">Vault: Ready</span>
+        <button type="button" onclick="copyShareLink()">Copy Portal Link</button>
+        <button type="button" onclick="openOwnerModal()" class="primary" id="ownerBtn">Owner PIN / Vault</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Candidate & Interview Setup</h2>
+      <div class="form-grid">
+        <div>
+          <label>Candidate Name</label>
+          <input id="candName" placeholder="e.g., Micheal_Raven" />
+        </div>
+        <div>
+          <label>Discord Tag / ID</label>
+          <input id="candDiscord" placeholder="e.g., @raven_bhrp" />
+        </div>
+        <div>
+          <label>Age</label>
+          <input id="candAge" placeholder="e.g., 17" />
+        </div>
+        <div>
+          <label>Time Zone</label>
+          <input id="candTz" placeholder="e.g., IST (GMT+5:30)" />
+        </div>
+        <div>
+          <label>Role Tier</label>
+          <select id="roleTier" onchange="renderAll()">
+            <option value="Junior Admin">Junior Admin (Cutoff: 10/18)</option>
+            <option value="Senior Admin">Senior Admin (Cutoff: 12/18)</option>
+          </select>
+        </div>
+        <div>
+          <label>Interviewer Name</label>
+          <input id="interviewerName" placeholder="Staff Interviewer" />
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="chkRealName" onchange="renderStats()" /> Real Name Verified</label>
+        <label class="chk"><input type="checkbox" id="chkAge" onchange="renderStats()" /> Age 13+ Verified</label>
+        <label class="chk"><input type="checkbox" id="chkScreen" onchange="renderStats()" /> Screen Share Active</label>
+        <label class="chk"><input type="checkbox" id="chkRec" onchange="renderStats()" /> Recording Active</label>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>Briefing Handler / Notes</label>
+        <textarea id="candNotes" placeholder="Briefing handler (SCJA / CJA / DCA) or interview observations..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Interview Questions (10 Main + 8 Backup)</span>
+        <span class="note-muted" id="activeRoleLabel">Junior Admin</span>
+      </h2>
+
+      <div class="stats" id="statsBar"></div>
+      <div class="q-list" id="questionList"></div>
+
+      <div class="submit-bar">
+        <div class="note-muted">Submitting logs to persistent vault & prepares Gmail report. Records cannot be deleted.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="resetCurrentFormOnly()">New Candidate Form</button>
+          <button type="button" class="primary ok" onclick="submitInterview()">Submit Interview Record</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card owner-box" id="ownerPanel">
+      <h2>
+        <span>Owner Vault & Settings</span>
+        <span class="badge" id="ownerLockStatus">Locked</span>
+      </h2>
+      <p class="note-muted" id="ownerHint">Unlock with Owner PIN to view all submitted records, download JSON/CSV/TXT backups, edit questions, and configure Owner Gmail / Sheet link.</p>
+
+      <div id="ownerUnlockForm" style="display:flex; gap:8px; flex-wrap:wrap; max-width:460px;">
+        <input type="password" id="pinInput" placeholder="Enter Owner PIN (Default: BHRP-OWNER)" style="flex:1; min-width:210px;" />
+        <button type="button" class="primary" onclick="unlockOwner()">Unlock Owner Mode</button>
+      </div>
+
+      <div id="ownerUnlockedArea" class="hidden">
+        <div class="form-grid" style="margin-top:12px;">
+          <div>
+            <label>Owner Gmail Target</label>
+            <input id="cfgGmail" placeholder="aayush999pal@gmail.com" />
+          </div>
+          <div>
+            <label>Google Sheet Link or Apps Script /exec URL</label>
+            <input id="cfgSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/... or .../exec" />
+          </div>
+          <div>
+            <label>Update Owner PIN</label>
+            <input id="cfgPin" placeholder="New Owner PIN" />
+          </div>
+        </div>
+        <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="primary" onclick="saveOwnerConfig()">Save Owner Setup</button>
+          <button type="button" onclick="exportRecords('json')">Download JSON</button>
+          <button type="button" onclick="exportRecords('csv')">Download CSV</button>
+          <button type="button" onclick="exportRecords('txt')">Download TXT</button>
+          <button type="button" onclick="lockOwner()">Lock Owner Mode</button>
+        </div>
+
+        <h3 style="margin-top:18px; font-size:0.95rem;">Submitted Records (<span id="recordCount">0</span>)</h3>
+        <div style="overflow-x:auto;">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Candidate</th>
+                <th>Discord</th>
+                <th>Role</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Interviewer</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_QUESTIONS = {
+      main: [
+        "Explain the primary duties and boundaries of an administrator in Black Hood RP.",
+        "How do you handle a player reporting Rule of Play (RP) violations mid-scene?",
+        "What steps do you take before issuing a warning, kick, or temporary ban?",
+        "How do you stay neutral when a friend or faction member is involved in a ticket?",
+        "How do you respond to a player claiming unfair punishment or false accusation?",
+        "What is FailRP / Non-RP behavior, and how do you guide players to fix it?",
+        "How do you handle spam, toxicity, or heated arguments in voice/text channels?",
+        "When should an issue be escalated to higher staff or Senior/Chief Administration?",
+        "How do you document evidence, clip/screenshot proof, and ticket outcomes?",
+        "What makes consistent availability and communication important on the BHRP staff team?"
+      ],
+      backup: [
+        "How do you handle a ticket where both sides provide conflicting stories with no clear proof?",
+        "What do you do if an event or active RP scene is being disrupted by griefers?",
+        "How do you explain a rule decision calmly to a frustrated new player?",
+        "What steps do you follow if you suspect a player is exploiting a bug or glitch?",
+        "How do you manage priority when multiple urgent tickets open at the same time?",
+        "What information must be included in a clean staff handoff note?",
+        "How do you prevent personal bias from affecting moderation decisions?",
+        "What should you do if you make a mistake while handling a player report?"
+      ]
+    };
+
+    const STORAGE_KEY = "BHRP_CONSOLE_STATE_V1";
+    const MIRROR_KEY = "BHRP_CONSOLE_MIRROR_V1";
+    const DB_NAME = "BHRP_CONSOLE_VAULT_DB";
+    const STORE_NAME = "state_store";
+
+    let state = {
+      ownerPin: "BHRP-OWNER",
+      ownerGmail: "aayush999pal@gmail.com",
+      sheetOrExecUrl: "https://docs.google.com/spreadsheets/d/1js4J2yIzvfo2xfMTMtDPzOkDwyvM9iBlceWA3e6Ef64/edit",
+      questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+      records: [],
+      draft: {
+        roleTier: "Junior Admin",
+        candName: "",
+        candDiscord: "",
+        candAge: "",
+        candTz: "",
+        interviewerName: "",
+        candNotes: "",
+        chkRealName: false,
+        chkAge: false,
+        chkScreen: false,
+        chkRec: false,
+        scores: {}
+      }
+    };
+
+    let ownerUnlocked = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 3200);
+    }
+
+    function mergeRecords(a = [], b = []) {
+      const map = new Map();
+      [...a, ...b].forEach(r => {
+        if (r && r.id) map.set(r.id, r);
+      });
+      return Array.from(map.values()).sort((x, y) => (x.submittedEpoch || 0) - (y.submittedEpoch || 0));
+    }
+
+    function mergeState(incoming) {
+      if (!incoming || typeof incoming !== "object") return;
+      state.records = mergeRecords(state.records, incoming.records || []);
+      if (incoming.ownerPin) state.ownerPin = incoming.ownerPin;
+      if (incoming.ownerGmail) state.ownerGmail = incoming.ownerGmail;
+      if (typeof incoming.sheetOrExecUrl === "string") state.sheetOrExecUrl = incoming.sheetOrExecUrl;
+      if (incoming.questions && Array.isArray(incoming.questions.main) && Array.isArray(incoming.questions.backup)) {
+        state.questions = incoming.questions;
+      }
+      if (incoming.draft && typeof incoming.draft === "object") {
+        state.draft = Object.assign({}, state.draft, incoming.draft);
+      }
+    }
+
+    function openVaultDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) return resolve(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function readVaultDB() {
+      const db = await openVaultDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const store = tx.objectStore(STORE_NAME);
+          const getReq = store.get("snapshot");
+          getReq.onsuccess = () => resolve(getReq.result || null);
+          getReq.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    async function writeVaultDB(payload) {
+      const db = await openVaultDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(payload, "snapshot");
+      } catch {}
+    }
+
+    function syncDraftFromInputs() {
+      state.draft.roleTier = document.getElementById("roleTier").value;
+      state.draft.candName = document.getElementById("candName").value;
+      state.draft.candDiscord = document.getElementById("candDiscord").value;
+      state.draft.candAge = document.getElementById("candAge").value;
+      state.draft.candTz = document.getElementById("candTz").value;
+      state.draft.interviewerName = document.getElementById("interviewerName").value;
+      state.draft.candNotes = document.getElementById("candNotes").value;
+      state.draft.chkRealName = document.getElementById("chkRealName").checked;
+      state.draft.chkAge = document.getElementById("chkAge").checked;
+      state.draft.chkScreen = document.getElementById("chkScreen").checked;
+      state.draft.chkRec = document.getElementById("chkRec").checked;
+    }
+
+    function applyDraftToInputs() {
+      document.getElementById("roleTier").value = state.draft.roleTier || "Junior Admin";
+      document.getElementById("candName").value = state.draft.candName || "";
+      document.getElementById("candDiscord").value = state.draft.candDiscord || "";
+      document.getElementById("candAge").value = state.draft.candAge || "";
+      document.getElementById("candTz").value = state.draft.candTz || "";
+      document.getElementById("interviewerName").value = state.draft.interviewerName || "";
+      document.getElementById("candNotes").value = state.draft.candNotes || "";
+      document.getElementById("chkRealName").checked = !!state.draft.chkRealName;
+      document.getElementById("chkAge").checked = !!state.draft.chkAge;
+      document.getElementById("chkScreen").checked = !!state.draft.chkScreen;
+      document.getElementById("chkRec").checked = !!state.draft.chkRec;
+    }
+
+    function persistAll() {
+      syncDraftFromInputs();
+      const serialized = JSON.stringify(state);
+      try { localStorage.setItem(STORAGE_KEY, serialized); } catch {}
+      try { localStorage.setItem(MIRROR_KEY, serialized); } catch {}
+      try { window.name = "BHRP_VAULT::" + serialized; } catch {}
+      writeVaultDB(state);
+      document.getElementById("vaultBadge").textContent = "Vault: " + state.records.length + " Saved";
+    }
+
+    async function hydrateAll() {
+      for (const key of [STORAGE_KEY, MIRROR_KEY]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) mergeState(JSON.parse(raw));
+        } catch {}
+      }
+      try {
+        if (window.name && window.name.startsWith("BHRP_VAULT::")) {
+          mergeState(JSON.parse(window.name.slice("BHRP_VAULT::".length)));
+        }
+      } catch {}
+      const idbSnap = await readVaultDB();
+      if (idbSnap) mergeState(idbSnap);
+
+      applyDraftToInputs();
+      renderAll();
+      persistAll();
+    }
+
+    function getScoreMapForRole(role) {
+      if (!state.draft.scores[role]) state.draft.scores[role] = {};
+      return state.draft.scores[role];
+    }
+
+    function setScore(idx, val) {
+      const role = document.getElementById("roleTier").value;
+      const map = getScoreMapForRole(role);
+      map[idx] = val;
+      persistAll();
+      renderQuestions();
+      renderStats();
+    }
+
+    function computeSummary() {
+      const role = document.getElementById("roleTier").value;
+      const map = getScoreMapForRole(role);
+      const mainCount = state.questions.main.length;
+      const backupCount = state.questions.backup.length;
+      const totalQ = mainCount + backupCount;
+      const cutoff = role === "Senior Admin" ? 12 : 10;
+
+      let mainScore = 0, backupScore = 0, wrongCount = 0, naCount = 0;
+      for (let i = 0; i < totalQ; i++) {
+        const v = map[i] || "na";
+        if (v === "ok") {
+          if (i < mainCount) mainScore++; else backupScore++;
+        } else if (v === "bad") {
+          wrongCount++;
+        } else {
+          naCount++;
+        }
+      }
+      const totalScore = mainScore + backupScore;
+      const passed = totalScore >= cutoff;
+      return {
+        role, mainCount, backupCount, totalQ, cutoff,
+        mainScore, backupScore, totalScore, wrongCount, naCount,
+        status: passed ? "Passed" : "Failed"
+      };
+    }
+
+    function renderStats() {
+      const s = computeSummary();
+      document.getElementById("activeRoleLabel").textContent = s.role + " (Cutoff: " + s.cutoff + "/" + s.totalQ + ")";
+      document.getElementById("statsBar").innerHTML = `
+        <div class="stat"><div class="k">Total Score</div><div class="v">${s.totalScore} / ${s.totalQ}</div></div>
+        <div class="stat"><div class="k">Main / Backup</div><div class="v">${s.mainScore}/${s.mainCount} • ${s.backupScore}/${s.backupCount}</div></div>
+        <div class="stat"><div class="k">Wrong / N/A</div><div class="v">${s.wrongCount} / ${s.naCount}</div></div>
+        <div class="stat"><div class="k">Result</div><div class="v" style="color:${s.status === 'Passed' ? 'var(--ok)' : 'var(--bad)'}">${s.status}</div></div>
+      `;
+    }
+
+    function renderQuestions() {
+      const role = document.getElementById("roleTier").value;
+      const map = getScoreMapForRole(role);
+      const all = [
+        ...state.questions.main.map((q, i) => ({ section: "Main Q" + (i + 1), idx: i, text: q })),
+        ...state.questions.backup.map((q, i) => ({ section: "Backup Q" + (i + 1), idx: state.questions.main.length + i, text: q }))
+      ];
+
+      const container = document.getElementById("questionList");
+      container.innerHTML = "";
+      all.forEach((item) => {
+        const cur = map[item.idx] || "na";
+        const row = document.createElement("div");
+        row.className = "q-item";
+        row.innerHTML = `
+          <div class="q-text">
+            <span class="q-tag">${item.section}</span>
+            ${escapeHtml(item.text)}
+          </div>
+          <div class="score-btns">
+            <button type="button" class="sbtn ${cur === 'na' ? 'active-na' : ''}" onclick="setScore(${item.idx}, 'na')">Not Attempted</button>
+            <button type="button" class="sbtn ${cur === 'ok' ? 'active-ok' : ''}" onclick="setScore(${item.idx}, 'ok')">Correct (+1)</button>
+            <button type="button" class="sbtn ${cur === 'bad' ? 'active-bad' : ''}" onclick="setScore(${item.idx}, 'bad')">Wrong (0)</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      renderStats();
+      renderQuestions();
+      if (ownerUnlocked) renderRecordsTable();
+    }
+
+    function resetCurrentFormOnly() {
+      state.draft = {
+        roleTier: document.getElementById("roleTier").value,
+        candName: "",
+        candDiscord: "",
+        candAge: "",
+        candTz: "",
+        interviewerName: document.getElementById("interviewerName").value,
+        candNotes: "",
+        chkRealName: false,
+        chkAge: false,
+        chkScreen: false,
+        chkRec: false,
+        scores: {}
+      };
+      applyDraftToInputs();
+      persistAll();
+      renderAll();
+      showToast("Fresh candidate form ready. Saved vault records remain intact.");
+    }
+
+    function submitInterview() {
+      syncDraftFromInputs();
+      const s = computeSummary();
+      const now = new Date();
+      const record = {
+        id: "REC_" + now.getTime() + "_" + Math.random().toString(36).slice(2, 7),
+        submittedEpoch: now.getTime(),
+        submittedAt: now.toLocaleString(),
+        candidateName: (state.draft.candName || "Unnamed Candidate").trim(),
+        discordTag: (state.draft.candDiscord || "N/A").trim(),
+        age: (state.draft.candAge || "N/A").trim(),
+        timezone: (state.draft.candTz || "N/A").trim(),
+        role: s.role,
+        mainScore: s.mainScore,
+        backupScore: s.backupScore,
+        totalScore: s.totalScore,
+        totalQuestions: s.totalQ,
+        wrongCount: s.wrongCount,
+        notAttemptedCount: s.naCount,
+        status: s.status,
+        interviewer: (state.draft.interviewerName || "Staff Interviewer").trim(),
+        notes: (state.draft.candNotes || "").trim(),
+        checks: {
+          realName: !!state.draft.chkRealName,
+          age13Plus: !!state.draft.chkAge,
+          screenShare: !!state.draft.chkScreen,
+          recording: !!state.draft.chkRec
+        }
+      };
+
+      state.records = mergeRecords(state.records, [record]);
+      persistAll();
+      if (ownerUnlocked) renderRecordsTable();
+
+      const endpoint = (state.sheetOrExecUrl || "").trim();
+      if (endpoint && endpoint.includes("/exec")) {
+        fetch(endpoint, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        }).catch(() => {});
+      }
+
+      const recipient = (state.ownerGmail || "aayush999pal@gmail.com").trim();
+      const subject = encodeURIComponent(`BHRP Interview Submitted: ${record.candidateName} [${record.status} - ${record.totalScore}/${record.totalQuestions}]`);
+      const bodyText = [
+        "BHRP STAFF INTERVIEW SUBMISSION REPORT",
+        "====================================",
+        `Candidate: ${record.candidateName} (${record.discordTag})`,
+        `Role Tier: ${record.role}`,
+        `Age: ${record.age} | Time Zone: ${record.timezone}`,
+        `Checks: RealName=${record.checks.realName ? "Yes" : "No"}, Age13+=${record.checks.age13Plus ? "Yes" : "No"}, ScreenShare=${record.checks.screenShare ? "Yes" : "No"}, Recording=${record.checks.recording ? "Yes" : "No"}`,
+        `Score: ${record.totalScore}/${record.totalQuestions} (Main: ${record.mainScore}/${s.mainCount} | Backup: ${record.backupScore}/${s.backupCount} | Wrong: ${record.wrongCount} | Not Attempted: ${record.notAttemptedCount})`,
+        `Result: ${record.status}`,
+        `Interviewer: ${record.interviewer}`,
+        `Submitted At: ${record.submittedAt}`,
+        record.notes ? `Notes: ${record.notes}` : ""
+      ].filter(Boolean).join("
+");
+
+      showToast("Record saved to vault! Opening Gmail report...");
+      window.open(`mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${encodeURIComponent(bodyText)}`, "_blank");
+    }
+
+    function openOwnerModal() {
+      document.getElementById("ownerPanel").scrollIntoView({ behavior: "smooth" });
+      if (!ownerUnlocked) document.getElementById("pinInput").focus();
+    }
+
+    function unlockOwner() {
+      const entered = (document.getElementById("pinInput").value || "").trim();
+      if (entered !== state.ownerPin) {
+        showToast("Incorrect Owner PIN.");
+        return;
+      }
+      ownerUnlocked = true;
+      document.getElementById("ownerLockStatus").textContent = "Unlocked";
+      document.getElementById("ownerUnlockForm").classList.add("hidden");
+      document.getElementById("ownerUnlockedArea").classList.remove("hidden");
+      document.getElementById("cfgGmail").value = state.ownerGmail || "";
+      document.getElementById("cfgSheetUrl").value = state.sheetOrExecUrl || "";
+      document.getElementById("cfgPin").value = state.ownerPin || "";
+      renderRecordsTable();
+      showToast("Owner Mode unlocked.");
+    }
+
+    function lockOwner() {
+      ownerUnlocked = false;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("ownerLockStatus").textContent = "Locked";
+      document.getElementById("ownerUnlockedArea").classList.add("hidden");
+      document.getElementById("ownerUnlockForm").classList.remove("hidden");
+      showToast("Owner Mode locked.");
+    }
+
+    function saveOwnerConfig() {
+      const g = (document.getElementById("cfgGmail").value || "").trim();
+      const u = (document.getElementById("cfgSheetUrl").value || "").trim();
+      const p = (document.getElementById("cfgPin").value || "").trim();
+      if (g) state.ownerGmail = g;
+      state.sheetOrExecUrl = u;
+      if (p) state.ownerPin = p;
+      persistAll();
+      showToast("Owner Gmail & setup saved.");
+    }
+
+    function renderRecordsTable() {
+      document.getElementById("recordCount").textContent = state.records.length;
+      const tbody = document.getElementById("recordsBody");
+      if (!state.records.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="note-muted">No submitted records yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.records.slice().reverse().map(r => `
+        <tr>
+          <td>${escapeHtml(r.submittedAt)}</td>
+          <td>${escapeHtml(r.candidateName)}</td>
+          <td>${escapeHtml(r.discordTag)}</td>
+          <td>${escapeHtml(r.role)}</td>
+          <td>${r.totalScore}/${r.totalQuestions}</td>
+          <td>${escapeHtml(r.status)}</td>
+          <td>${escapeHtml(r.interviewer)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportRecords(fmt) {
+      if (!state.records.length) {
+        showToast("No records to export.");
+        return;
+      }
+      let content = "", mime = "text/plain;charset=utf-8", ext = fmt;
+      if (fmt === "json") {
+        content = JSON.stringify(state.records, null, 2);
+        mime = "application/json;charset=utf-8";
+      } else if (fmt === "csv") {
+        const headers = ["ID","SubmittedAt","Candidate","Discord","Age","TimeZone","Role","MainScore","BackupScore","TotalScore","Wrong","NotAttempted","Status","Interviewer","Notes"];
+        const rows = state.records.map(r => [
+          r.id, r.submittedAt, r.candidateName, r.discordTag, r.age, r.timezone, r.role,
+          r.mainScore, r.backupScore, r.totalScore, r.wrongCount, r.notAttemptedCount,
+          r.status, r.interviewer, r.notes || ""
+        ].map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(","));
+        content = [headers.join(","), ...rows].join("
+");
+        mime = "text/csv;charset=utf-8";
+      } else {
+        content = state.records.map((r, i) =>
+          `#${i + 1} | ${r.submittedAt} | ${r.candidateName} (${r.discordTag}) | ${r.role} | Score: ${r.totalScore}/${r.totalQuestions} | ${r.status} | Interviewer: ${r.interviewer}`
+        ).join("
+");
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `BHRP_Interview_Records.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${ext.toUpperCase()} backup.`);
+    }
+
+    function copyShareLink() {
+      const isFile = window.location.protocol === "file:";
+      const url = isFile ? "" : window.location.href;
+      if (!url) {
+        showToast("Host this index.html on Netlify Drop / GitHub Pages first to share a live web link.");
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast("Live portal link copied!")).catch(() => prompt("Copy portal link:", url));
+      } else {
+        prompt("Copy portal link:", url);
+      }
+    }
+
+    ["candName","candDiscord","candAge","candTz","interviewerName","candNotes"].forEach(id => {
+      document.getElementById(id).addEventListener("input", persistAll);
+    });
+
+    window.addEventListener("pageshow", hydrateAll);
+    hydrateAll();
+  </script>
+</body>
+</html>
